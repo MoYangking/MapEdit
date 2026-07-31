@@ -1,0 +1,109 @@
+// === UI Slim Guard ===
+// Hard constraints: no VisUI, no JSON skin (skin.json/uiskin.json).
+// Designed to be fast and CI-friendly (pure file scan, no dependency resolution).
+
+def uiSlimGuardBannedTokens = [
+        "com.kotcrab.vis",
+        "VisUI",
+        "skin.json",
+        "uiskin.json",
+]
+
+// Optional whitelist: semicolon-separated regex list that matches repo-relative paths.
+// Example: -PuiSlimGuardWhitelist="^docs/legacy/.*\\.md$;^samples/.*$"
+def uiSlimGuardWhitelist = (rootProject.findProperty("uiSlimGuardWhitelist") ?: "")
+        .toString()
+        .split(";")
+        .collect { it.trim() }
+        .findAll { it }
+
+tasks.register("uiSlimGuard") {
+    group = "verification"
+    description = "Fails build if VisUI / JSON Skin references are found (code/assets/gradle files)."
+
+    doLast {
+        def rootDir = rootProject.projectDir
+        def excludes = [
+                "**/.git/**",
+                "**/.gradle/**",
+                "**/.idea/**",
+                "**/docs/**",
+                "**/plan/**",
+                "**/issues/**",
+                "**/build/**",
+                "**/out/**",
+                "**/bin/**",
+                "gradle/uiSlimGuard.gradle",
+        ]
+
+        def hitLines = []
+        def maxHits = 50
+        def maxBytes = 2_000_000
+
+        def scanTree = rootProject.fileTree(rootDir) {
+            include "**/*.kt", "**/*.java", "**/*.gradle", "**/*.properties", "**/*.json"
+            exclude excludes
+        }
+
+        scanTree.each { File f ->
+            if (hitLines.size() >= maxHits) return
+            if (!f.isFile()) return
+            if (f.length() > maxBytes) return
+
+            def relPath = rootDir.toPath().relativize(f.toPath()).toString().replace("\\\\", "/")
+            if (!uiSlimGuardWhitelist.isEmpty()) {
+                def whitelisted = uiSlimGuardWhitelist.any { pattern -> relPath ==~ pattern }
+                if (whitelisted) return
+            }
+
+            String text
+            try {
+                text = f.getText("UTF-8")
+            } catch (Exception ignored) {
+                return
+            }
+
+            def lower = text.toLowerCase()
+            uiSlimGuardBannedTokens.each { token ->
+                if (hitLines.size() >= maxHits) return
+
+                def t = token.toLowerCase()
+                def index = lower.indexOf(t)
+                if (index < 0) return
+
+                def lineNumber = 1 + text.substring(0, index).count("\n")
+                hitLines << "${relPath}:${lineNumber} contains '${token}'"
+            }
+        }
+
+        def skinFiles = rootProject.fileTree(rootDir) {
+            include "**/skin.json", "**/uiskin.json"
+            exclude excludes
+        }.files.collect { File f ->
+            rootDir.toPath().relativize(f.toPath()).toString().replace("\\\\", "/")
+        }
+
+        skinFiles.each { String rel ->
+            if (hitLines.size() >= maxHits) return
+            if (!uiSlimGuardWhitelist.isEmpty()) {
+                def whitelisted = uiSlimGuardWhitelist.any { pattern -> rel ==~ pattern }
+                if (whitelisted) return
+            }
+            hitLines << "${rel}:1 forbidden skin file"
+        }
+
+        if (!hitLines.isEmpty()) {
+            def whitelistTip = uiSlimGuardWhitelist.isEmpty() ? "" : "\n(Whitelist enabled via -PuiSlimGuardWhitelist=...)\n"
+            throw new GradleException("UI Slim Guard failed (no VisUI / no JSON skin):\n" + hitLines.join("\n") + whitelistTip)
+        }
+    }
+}
+
+gradle.projectsEvaluated {
+    allprojects { p ->
+        p.tasks.matching { it.name in ["build", "check", "assemble"] }.configureEach {
+            dependsOn(rootProject.tasks.named("uiSlimGuard"))
+        }
+    }
+}
+

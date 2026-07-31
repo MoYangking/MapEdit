@@ -1,0 +1,91 @@
+# Java / JVM
+*.class
+*.war
+*.ear
+*.hprof
+hs_err_pid*
+replay_pid*
+
+# Gradle / Kotlin
+.gradle/
+.gradle.zip
+.kotlin/
+build/
+/local.properties
+gradle-app.setting
+
+# Local toolchains and assistant caches
+/.local-jdk/
+/.toolchain/
+/.kombai/
+
+# Android
+/android/libs/armeabi-v7a/
+/android/libs/arm64-v8a/
+/android/libs/x86/
+/android/libs/x86_64/
+/android/gen/
+/android/out/
+.externalNativeBuild/
+.cxx/
+captures/
+com_crashlytics_export_strings.xml
+
+# IntelliJ IDEA / Android Studio
+.idea/
+*.ipr
+*.iws
+*.iml
+out/
+
+# Eclipse
+.classpath
+.project
+.metadata/
+.settings/
+.loadpath
+.externalToolBuilders/
+*.launch
+/android/bin/
+/core/bin/
+/desktop/bin/
+/html/bin/
+/ios/bin/
+
+# NetBeans
+nbproject/private/
+nbbuild/
+dist/
+nbdist/
+nbactions.xml
+nb-configuration.xml
+
+# GWT
+/html/war/
+/html/gwt-unitCache/
+.apt_generated/
+.gwt/
+gwt-unitCache/
+www-test/
+.gwt-tmp/
+
+# RoboVM / iOS
+/ios/robovm-build/
+/ios/xcode/*.xcodeproj/*
+!/ios/xcode/*.xcodeproj/xcshareddata
+!/ios/xcode/*.xcodeproj/project.pbxproj
+/ios/xcode/native/
+/ios/IOSLauncher.app
+/ios/IOSLauncher.app.dSYM
+
+# Temporary files
+*.tmp
+*.bak
+*.swp
+*~
+*~.nib
+
+# Operating systems
+.DS_Store
+Thumbs.db
+Desktop.ini
